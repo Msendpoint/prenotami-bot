@@ -1,0 +1,74 @@
+name: prenotami-monitor
+
+# Free slot checks from GitHub's runners. Read the caveats in README ->
+# "Run it in the cloud": these IPs are datacenter IPs and the portal's bot
+# manager challenges them. Works sometimes; for reliability use a VPS with a
+# residential proxy, or a box at home.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"      # GitHub's minimum is 5; scheduled runs drift a few minutes
+  workflow_dispatch:
+
+concurrency:
+  group: prenotami
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Restore portal session
+        env:
+          STATE_B64: ${{ secrets.PRENOTAMI_STATE }}
+        run: |
+          mkdir -p sessions logs
+          if [ -n "$STATE_B64" ]; then
+            echo "$STATE_B64" | base64 -d > sessions/state.json
+            echo "restored $(wc -c < sessions/state.json) bytes of session state"
+          else
+            echo "::warning::PRENOTAMI_STATE secret is empty - the run will need a login"
+          fi
+
+      - name: Check for slots
+        env:
+          PRENOTAMI__SERVICE__ID: ${{ secrets.PRENOTAMI_SERVICE_ID }}
+          PRENOTAMI__BROWSER__STORAGE_STATE: sessions/state.json
+          PRENOTAMI__BROWSER__HEADLESS: "false"        # headed under xvfb = normal UA
+          PRENOTAMI__MONITOR__INTERACTIVE: "false"     # never hang waiting for a human
+          PRENOTAMI__MONITOR__INTERVAL_SECONDS: "180"
+          PRENOTAMI__BOOKING__AUTO_BOOK: "true"
+          PRENOTAMI__IMAP__USER: ${{ secrets.PRENOTAMI_IMAP_USER }}
+          PRENOTAMI__IMAP__PASSWORD: ${{ secrets.PRENOTAMI_IMAP_PASSWORD }}
+          PRENOTAMI__NOTIFY__TELEGRAM_TOKEN: ${{ secrets.PRENOTAMI_TELEGRAM_TOKEN }}
+          PRENOTAMI__NOTIFY__TELEGRAM_CHAT_ID: ${{ secrets.PRENOTAMI_TELEGRAM_CHAT_ID }}
+          PRENOTAMI__NOTIFY__NTFY_TOPIC: ${{ secrets.PRENOTAMI_NTFY_TOPIC }}
+          PRENOTAMI__NOTIFY__DESKTOP: "false"
+        run: xvfb-run -a python main.py run --once
+
+      - name: Keep the refreshed session / logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prenotami-run-${{ github.run_number }}
+          path: |
+            sessions/state.json
+            logs/
+          if-no-files-found: ignore
+          retention-days: 7

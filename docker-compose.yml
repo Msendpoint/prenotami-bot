@@ -1,0 +1,15 @@
+services:
+  prenotami:
+    build: .
+    container_name: prenotami-bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./sessions:/app/sessions   # holds the saved login (state.json)
+      - ./logs:/app/logs
+    shm_size: "1gb"                # Chromium needs shared memory
+    # For a VPS you can also run the Xvfb display openly and VNC into it once
+    # for the first login:
+    # ports:
+    #   - "5900:5900"

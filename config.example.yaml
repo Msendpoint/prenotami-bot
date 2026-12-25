@@ -1,0 +1,72 @@
+# ---------------------------------------------------------------------------
+# Prenot@mi bot configuration
+# Copy to config.yaml and edit. Values shown are the defaults.
+# ---------------------------------------------------------------------------
+
+browser:
+  # Chrome profile that holds your logged-in session. Do not delete it.
+  profile_dir: ".browser-profile"
+  # Keep false. The portal's WAF blocks headless browsers with a CAPTCHA.
+  headless: false
+  # Empty = use the local Chrome profile. Set to "sessions/state.json" to run
+  # from a saved cookie bundle instead (cloud/cron mode, no Chrome profile).
+  storage_state: ""
+  # Optional outbound proxy. A residential proxy is what makes a cloud host
+  # look human to the bot manager.
+  proxy:
+    server: ""
+    username: ""
+    password: ""
+  channel: "chrome"          # chrome | msedge | (empty = bundled chromium)
+  locale: "it-IT"
+  timezone: "Europe/Rome"
+  width: 1280
+  height: 900
+
+service:
+  # Your service id (IDServizioErogato). Find it with: python main.py services
+  id: ""
+  name: ""                   # just a label for the logs, e.g. "Passaporto"
+
+monitor:
+  interval_seconds: 180      # 3 min. Don't go below ~60s; the WAF notices.
+  jitter: 0.3                # +/- 30% randomness per interval
+  months_ahead: 4            # how many months of calendar to scan each check
+  active_hours: ""           # e.g. "07:00-23:00"; empty = always
+  backoff_on_captcha_minutes: 30
+  max_errors_before_restart: 3
+  stop_after_booking: true   # exit the loop once a booking succeeds
+  interactive: true          # false on a server: never wait for a human
+
+booking:
+  # false = alert you and leave the browser ready for you to click through.
+  # true  = try to complete the booking automatically (needs the IMAP section).
+  auto_book: false
+  dry_run: false             # true = everything except the final submit
+  otp_method: "imap"         # imap | manual (manual = you type the code)
+  otp_wait_seconds: 240
+  prefer: "any"              # any | morning | afternoon
+  assist_seconds: 600        # hands-off window when auto_book is off
+
+imap:
+  # Needed only for auto_book. Use an APP PASSWORD, never your login password.
+  host: ""                   # e.g. imap.gmail.com (auto-guessed for common providers)
+  port: 993
+  user: ""
+  password: ""
+  folder: "INBOX"
+  sender: "noreply-prenotami@esteri.it"
+  subject_contains: "OTP"
+  use_ssl: true
+
+notify:
+  # Telegram: create a bot with @BotFather, get your chat id from @userinfobot
+  telegram_token: ""
+  telegram_chat_id: ""
+  # ntfy.sh: install the ntfy app, subscribe to a secret topic name
+  ntfy_topic: ""
+  desktop: true              # popup + beep on this PC
+
+logging:
+  dir: "logs"
+  level: "INFO"

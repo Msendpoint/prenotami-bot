@@ -1,0 +1,9 @@
+.venv/
+.browser-profile/
+logs/
+sessions/
+.env
+__pycache__/
+*.pyc
+config.yaml
+.git/

@@ -308,6 +308,17 @@ def cmd_run(args, cfg, log_dir, log, journal, notifier) -> int:
         portal.close()
 
 
+def cmd_notify_test(args, cfg, log_dir, log, journal, notifier) -> int:
+    notifier.notify(
+        "Prenot@mi bot test",
+        "If you can read this, alerts work. Slots will arrive here.",
+        url=PORTAL_URL,
+    )
+    notifier.wait(15)
+    log.info("Done. Check Telegram / ntfy / this screen for the message.")
+    return 0
+
+
 def cmd_probe(args, cfg, log_dir, log, journal, notifier) -> int:
     """Record every request the portal makes while you click through by hand."""
     portal = Portal(cfg, log)
@@ -383,6 +394,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("check", help="one availability check")
     sub.add_parser("book", help="attempt a booking right now")
     sub.add_parser("probe", help="record portal requests while you click through")
+    sub.add_parser("notify-test", help="send a test notification")
     run_p = sub.add_parser("run", help="monitor for slots and book")
     run_p.add_argument("--once", action="store_true", help="stop after the first check")
     run_p.add_argument("--interval", type=float, default=None,
@@ -403,6 +415,7 @@ def main(argv: list[str] | None = None) -> int:
         "book": cmd_book,
         "run": cmd_run,
         "probe": cmd_probe,
+        "notify-test": cmd_notify_test,
     }
     try:
         return handlers[args.command](args, cfg, log_dir, log, journal, notifier)
